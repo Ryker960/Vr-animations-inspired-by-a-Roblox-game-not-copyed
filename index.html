@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VR Animation Studio</title>
+<style>
+:root{--bg:#0b0d14;--panel:#151a27;--panel2:#1c2434;--line:#30394d;--cyan:#5ce1e6;--purple:#9b83ff;--muted:#9aa6ba}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f6fb;font:14px system-ui,Arial;overflow:hidden}
+header{height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#101522;border-bottom:1px solid var(--line)}
+.logo{font-weight:800;letter-spacing:.4px}.logo b{color:var(--cyan)}.topactions{margin-left:auto;display:flex;gap:8px}
+button,.filebtn{background:var(--panel2);border:1px solid var(--line);color:#fff;border-radius:9px;padding:9px 12px;font-weight:650;cursor:pointer}button:hover,.filebtn:hover{border-color:var(--cyan)}button.primary{background:#167e87;border-color:#39c4cc}button.active{background:#3d3474;border-color:var(--purple)}
+main{height:calc(100dvh - 58px);display:grid;grid-template-columns:230px 1fr 270px;gap:10px;padding:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto;min-height:0}.section{padding:13px;border-bottom:1px solid var(--line)}h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 10px}
+.item{display:flex;align-items:center;gap:9px;padding:10px;border-radius:8px;margin:3px 0;cursor:pointer;background:#1a2030}.item:hover,.item.selected{outline:1px solid var(--cyan);background:#202d3b}.emoji{font-size:19px;width:25px;text-align:center}
+.center{display:grid;grid-template-rows:1fr 160px;gap:10px;min-width:0;min-height:0}.viewport{position:relative;background:radial-gradient(ellipse at 50% 38%,#26304a,#101522 65%);border:1px solid var(--line);border-radius:12px;overflow:hidden}#view{width:100%;height:100%;display:block}.viewlabel{position:absolute;top:12px;left:14px;background:#0b0d14b8;padding:7px 10px;border-radius:8px;color:#cbd4e5}.viewbuttons{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:7px}.timeline{padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto}.track{height:36px;background:#20283a;border-radius:7px;margin:6px 0;position:relative}.key{position:absolute;top:10px;width:10px;height:16px;background:var(--cyan);transform:rotate(45deg);border-radius:2px}.ruler{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin:8px 0}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}input[type=range]{width:100%}.small{font-size:11px;color:var(--muted);line-height:1.5}.row{display:flex;gap:7px;flex-wrap:wrap}.row button{flex:1}.drop{border:1px dashed #53617b;border-radius:9px;padding:12px;text-align:center;color:var(--muted);font-size:12px}.hidden{display:none}
+@media(max-width:760px){main{grid-template-columns:145px 1fr;height:calc(100dvh - 58px)}.right{display:none}.center{grid-template-rows:1fr 145px}.item{padding:8px 5px;font-size:12px}.topactions button{padding:7px}.logo{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div class="logo">🎬 <b>VR</b> ANIMATION STUDIO</div><span class="small">Quest 3S · WebXR</span><div class="topactions"><button id="save">Save scene</button><button class="primary" id="vr">Enter VR</button></div></header>
+<main>
+<aside class="panel">
+ <div class="section"><h3>Animation library</h3><div id="animations"></div></div>
+ <div class="section"><h3>Characters</h3><div class="item selected" data-char="0"><span class="emoji">🦍</span><span>Character 1</span></div><div class="item" data-char="1"><span class="emoji">🐵</span><span>Character 2</span></div><p class="small">Load your two GLB models below to replace the preview characters.</p><label class="filebtn">Import character 1<input class="hidden" type="file" id="model1" accept=".glb,.gltf"></label><label class="filebtn">Import character 2<input class="hidden" type="file" id="model2" accept=".glb,.gltf"></label></div>
+ <div class="section"><h3>Scene tools</h3><div class="item" id="green"><span class="emoji">🟩</span>Green screen</div><div class="item" id="director"><span class="emoji">🎥</span>Director camera</div><div class="item" id="addchar"><span class="emoji">➕</span>Add character slot</div></div>
+</aside>
+<section class="center"><div class="viewport"><canvas id="view"></canvas><div class="viewlabel" id="status">Scene preview · select an animation</div><div class="viewbuttons"><button id="play">▶ Play</button><button id="reset">↺ Reset</button><button id="camera">Camera</button></div></div><div class="timeline"><div class="row" style="align-items:center"><b>Timeline</b><span class="small" id="animname">Idle</span><span style="margin-left:auto" class="small" id="clock">0.0s</span></div><div class="ruler"><span>0s</span><span>1s</span><span>2s</span><span>3s</span><span>4s</span><span>5s</span></div><div class="track"><i class="key" style="left:3%"></i><i class="key" style="left:24%"></i><i class="key" style="left:48%"></i><i class="key" style="left:72%"></i><i class="key" style="left:96%"></i></div><div class="track"><i class="key" style="left:12%"></i><i class="key" style="left:36%"></i><i class="key" style="left:60%"></i><i class="key" style="left:84%"></i></div><p class="small">Starter timeline preview. Choose a preset, then play it. Custom keyframe editing is planned for a later version.</p></div></section>
+<aside class="panel right"><div class="section"><h3>Animation settings</h3><label>Playback speed <b id="speedval">1.0×</b></label><input id="speed" type="range" min=".25" max="2" step=".05" value="1"><label>Scene duration</label><input id="duration" type="range" min="2" max="12" value="5"><label>Character spacing</label><input id="spacing" type="range" min="1" max="4" step=".1" value="2"><div class="row" style="margin-top:12px"><button id="loop" class="active">Loop on</button><button id="mirror">Mirror</button></div></div><div class="section"><h3>Scene background</h3><div class="row"><button data-bg="studio">Studio</button><button data-bg="green">Green</button><button data-bg="dark">Dark</button></div></div><div class="section"><h3>Export</h3><button id="export" style="width:100%">Export scene settings</button><p class="small">Exports the scene setup as JSON. Model animation export requires compatible rigged models and is not included in this starter build.</p></div><div class="section"><h3>Model status</h3><div id="modelstatus" class="small">Using built-in preview characters.</div></div></aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/webxr/VRButton.js';
+const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.xr.enabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x151b2b);const camera=new THREE.PerspectiveCamera(55,1,.1,100);camera.position.set(0,2.5,7);camera.lookAt(0,1,0);
+scene.add(new THREE.HemisphereLight(0xcdeaff,0x333344,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(3,6,4);scene.add(light);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({color:0x283047,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
+const grid=new THREE.GridHelper(20,20,0x53617b,0x30394d);scene.add(grid);
+const actors=[];let selected=0,playing=false,elapsed=0,speed=1,duration=5,loop=true,mirror=false,green=false,director=false;
+function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.8})}
+function makeActor(x,color){const root=new THREE.Group();root.position.x=x;scene.add(root);const body=new THREE.Group();root.add(body);const torso=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16),mat(color));torso.scale.set(1,.85,.7);torso.position.y=.85;body.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.29,20,16),mat(color));head.position.set(0,1.48,0);body.add(head);const eyeMat=mat(0xffffff),pupil=mat(0x151515);for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),eyeMat);e.position.set(s*.1,1.52,.25);body.add(e);const p=new THREE.Mesh(new THREE.SphereGeometry(.02,8,8),pupil);p.position.set(s*.1,1.52,.29);body.add(p)}
+const arms=[];for(const s of [-1,1]){const pivot=new THREE.Group();pivot.position.set(s*.35,1.05,0);body.add(pivot);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.5,4,8),mat(color));arm.rotation.z=s*.75;arm.position.set(s*.28,-.2,0);pivot.add(arm);arms.push(pivot)}
+const legs=[];for(const s of [-1,1]){const pivot=new THREE.Group();pivot.position.set(s*.18,.55,0);body.add(pivot);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.35,4,8),mat(color));leg.position.y=-.2;pivot.add(leg);legs.push(pivot)}
+actors.push({root,body,arms,legs,head,model:null,baseX:x});}
+makeActor(-1,0x9b765a);makeActor(1,0x777f99);
+const presets=[['Idle','🧍','idle'],['Walk','🚶','walk'],['Run','🏃','run'],['Jump','🦘','jump'],['Dance','💃','dance'],['Wave','👋','wave'],['Sit','🪑','sit'],['Celebrate','🎉','celebrate'],['Scared','😱','scared'],['Point','👉','point']];
+let current='idle';const list=document.querySelector('#animations');presets.forEach(([name,icon,id],i)=>{const el=document.createElement('div');el.className='item'+(!i?' selected':'');el.innerHTML='<span class="emoji">'+icon+'</span>'+name;el.onclick=()=>{document.querySelectorAll('#animations .item').forEach(a=>a.classList.remove('selected'));el.classList.add('selected');current=id;elapsed=0;document.querySelector('#animname').textContent=name;};list.append(el)});
+function pose(a,t){const w=t*Math.PI*2/duration*speed;const {body,arms,legs,root,head}=a;arms.forEach((p,i)=>p.rotation.x=0);legs.forEach(p=>p.rotation.x=0);body.position.y=0;body.rotation.set(0,0,0);root.position.x=a.baseX*(mirror?-1:1);
+if(current==='idle'){body.position.y=Math.sin(w)*.035;arms[0].rotation.z=.12;arms[1].rotation.z=-.12}
+if(current==='walk'||current==='run'){let k=current==='run'?1.6:1;legs[0].rotation.x=Math.sin(w*2)*.65*k;legs[1].rotation.x=-Math.sin(w*2)*.65*k;arms[0].rotation.x=-Math.sin(w*2)*.65*k;arms[1].rotation.x=Math.sin(w*2)*.65*k;body.position.y=Math.abs(Math.sin(w*2))*.08*k;root.position.z=Math.sin(w*2)*.08}
+if(current==='jump'||current==='celebrate'){body.position.y=Math.max(0,Math.sin(w)*.6);arms.forEach(p=>p.rotation.z=.9*(p===arms[0]?1:-1))}
+if(current==='dance'){body.rotation.y=Math.sin(w)*.6;body.rotation.z=Math.sin(w*2)*.18;arms[0].rotation.z=Math.sin(w*2);arms[1].rotation.z=-Math.sin(w*2)}
+if(current==='wave'){arms[1].rotation.z=-1.8;arms[1].rotation.x=Math.sin(w*4)*.8}
+if(current==='sit'){body.position.y=-.25;legs.forEach(p=>p.rotation.x=-1.1)}
+if(current==='scared'){arms.forEach(p=>p.rotation.z=p===arms[0]?1.3:-1.3);body.rotation.z=Math.sin(w*2)*.08}
+if(current==='point'){arms[1].rotation.z=-1.5}
+if(current==='point'||current==='wave')head.rotation.y=Math.sin(w)*.15;else head.rotation.y=0;
+}
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(w&&h){camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}}new ResizeObserver(resize).observe(canvas.parentElement);
+function animate(){const dt=clock.getDelta();if(playing){elapsed+=dt*speed;if(elapsed>duration){if(loop)elapsed%=duration;else{elapsed=duration;playing=false;document.querySelector('#play').textContent='▶ Play'}}}actors.forEach(a=>pose(a,elapsed));document.querySelector('#clock').textContent=elapsed.toFixed(1)+'s';renderer.render(scene,camera)}const clock=new THREE.Clock();renderer.setAnimationLoop(animate);
+document.querySelector('#play').onclick=()=>{playing=!playing;document.querySelector('#play').textContent=playing?'Ⅱ Pause':'▶ Play'};
+document.querySelector('#reset').onclick=()=>{elapsed=0;playing=false;document.querySelector('#play').textContent='▶ Play'};
+document.querySelector('#speed').oninput=e=>{speed=+e.target.value;document.querySelector('#speedval').textContent=speed.toFixed(2)+'×'};
+document.querySelector('#duration').oninput=e=>duration=+e.target.value;
+document.querySelector('#spacing').oninput=e=>{const v=+e.target.value;actors.forEach((a,i)=>{a.baseX=i===0?-v/2:v/2})};
+document.querySelector('#loop').onclick=e=>{loop=!loop;e.target.textContent=loop?'Loop on':'Loop off';e.target.classList.toggle('active',loop)};
+document.querySelector('#mirror').onclick=e=>{mirror=!mirror;e.target.classList.toggle('active',mirror)};
+document.querySelector('#green').onclick=()=>{green=!green;scene.background=new THREE.Color(green?0x00aa33:0x151b2b);floor.visible=!green;grid.visible=!green};
+document.querySelector('#director').onclick=()=>{director=!director;camera.position.set(director?0:0,director?3.4:2.5,director?5.2:7);camera.lookAt(0,1,0);document.querySelector('#status').textContent=director?'Director camera · framing shot':'Scene preview'};
+document.querySelector('#camera').onclick=()=>{camera.position.set(0,2.5,7);camera.lookAt(0,1,0)};
+document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{scene.background=new THREE.Color(b.dataset.bg==='green'?0x00aa33:b.dataset.bg==='dark'?0x08090e:0x151b2b);floor.visible=b.dataset.bg!=='green';grid.visible=b.dataset.bg!=='green'});
+document.querySelectorAll('[data-char]').forEach(el=>el.onclick=()=>{document.querySelectorAll('[data-char]').forEach(a=>a.classList.remove('selected'));el.classList.add('selected');selected=+el.dataset.char});
+document.querySelector('#addchar').onclick=()=>alert('This starter scene includes two character slots. Additional slots can be added in a future update.');
+const loader=new GLTFLoader();async function loadModel(file,index){const url=URL.createObjectURL(file);try{const gltf=await loader.loadAsync(url);const a=actors[index];if(a.model)a.root.remove(a.model);a.model=gltf.scene;a.model.scale.setScalar(1);a.model.position.y=0;a.root.add(a.model);a.body.visible=false;document.querySelector('#modelstatus').textContent=(document.querySelector('#modelstatus').textContent+'\nLoaded '+file.name).trim()}catch(err){alert('Could not load this model. Please use a valid GLB or glTF file.');console.error(err)}finally{URL.revokeObjectURL(url)}}
+document.querySelector('#model1').onchange=e=>e.target.files[0]&&loadModel(e.target.files[0],0);document.querySelector('#model2').onchange=e=>e.target.files[0]&&loadModel(e.target.files[0],1);
+document.querySelector('#vr').onclick=()=>{if(!navigator.xr){alert('WebXR is not available in this browser. Open the HTTPS GitHub Pages site in Meta Quest Browser.');return}document.body.appendChild(VRButton.createButton(renderer))};
+document.querySelector('#save').onclick=()=>{const data={animation:current,speed,duration,loop,mirror,greenScreen:green,characters:actors.map(a=>({name:a.model?.name||'Preview character'}))};download(data,'vr-animation-scene.json')};
+document.querySelector('#export').onclick=()=>download({animation:current,speed,duration,loop,mirror,greenScreen:green},'animation-settings.json');
+function download(obj,name){const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
+</script></body></html>
