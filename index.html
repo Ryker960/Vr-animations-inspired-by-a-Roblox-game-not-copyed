@@ -46,6 +46,39 @@ actors.push({root,body,arms,legs,head,model:null,baseX:x});}
 makeActor(-1,0x9b765a);makeActor(1,0x777f99);
 const presets=[['Idle','🧍','idle'],['Walk','🚶','walk'],['Run','🏃','run'],['Jump','🦘','jump'],['Dance','💃','dance'],['Wave','👋','wave'],['Sit','🪑','sit'],['Celebrate','🎉','celebrate'],['Scared','😱','scared'],['Point','👉','point']];
 let current='idle';const list=document.querySelector('#animations');presets.forEach(([name,icon,id],i)=>{const el=document.createElement('div');el.className='item'+(!i?' selected':'');el.innerHTML='<span class="emoji">'+icon+'</span>'+name;el.onclick=()=>{document.querySelectorAll('#animations .item').forEach(a=>a.classList.remove('selected'));el.classList.add('selected');current=id;elapsed=0;document.querySelector('#animname').textContent=name;};list.append(el)});
+
+function setupRig(a){
+ if(!a.model)return;const bones={};
+ a.model.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const side=(n.includes('left')||n.includes('_l')||n.startsWith('l_'))?'L':((n.includes('right')||n.includes('_r')||n.startsWith('r_'))?'R':'');
+ const put=k=>{if(!bones[k])bones[k]=o};
+ if(n.includes('head'))put('head');if(n.includes('neck'))put('neck');
+ if(n.includes('spine')||n==='main13'||n==='root00')put('spine');
+ if(n.includes('upperarm'))put('upper'+side);if(n.includes('lowerarm'))put('lower'+side);
+ if(n.includes('wrist')||n.includes('hand'))put('hand'+side);
+ if(n.includes('rootjoint'))put('root');
+ });
+ const rest={};Object.keys(bones).forEach(k=>rest[k]=bones[k].quaternion.clone());
+ a.rig={bones,rest,modelBaseY:a.model.position.y,modelBaseRot:a.model.rotation.clone()};
+}
+function rigRotate(a,key,x=0,y=0,z=0){const b=a.rig?.bones[key];if(b)b.quaternion.copy(a.rig.rest[key]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'XYZ')))}
+function poseRig(a,t){
+ if(!a.rig||!a.model)return;const w=t*Math.PI*2/duration*speed,s=current==='run'?1.6:1;
+ let lx=0,rx=0,lz=0,rz=0,headY=0,bodyY=0,bodyZ=0;
+ if(current==='walk'||current==='run'){lx=-Math.sin(w*2)*.65*s;rx=Math.sin(w*2)*.65*s;bodyY=Math.abs(Math.sin(w*2))*.06*s}
+ if(current==='jump'||current==='celebrate'){bodyY=Math.max(0,Math.sin(w)*.6);lz=.85;rz=-.85}
+ if(current==='dance'){lx=Math.sin(w*2)*.5;rx=-Math.sin(w*2)*.5;lz=Math.sin(w*2)*.7;rz=-Math.sin(w*2)*.7;bodyZ=Math.sin(w*2)*.15}
+ if(current==='wave'){rz=-1.2;rx=Math.sin(w*4)*.65}
+ if(current==='point')rz=-1.15;
+ if(current==='scared'){lz=1;rz=-1;bodyZ=Math.sin(w*2)*.08}
+ if(current==='idle')bodyY=Math.sin(w)*.025;if(current==='sit')bodyY=-.18;
+ if(current==='wave'||current==='point')headY=Math.sin(w)*.15;
+ a.model.position.y=a.rig.modelBaseY+bodyY;a.model.rotation.copy(a.rig.modelBaseRot);a.model.rotation.z+=bodyZ;
+ rigRotate(a,'upperL',lx,0,lz);rigRotate(a,'upperR',rx,0,rz);
+ rigRotate(a,'lowerL',current==='wave'?Math.sin(w*4)*.35:0);rigRotate(a,'lowerR',current==='wave'?Math.sin(w*4)*.35:0);
+ rigRotate(a,'neck',0,headY,0);rigRotate(a,'head',0,headY,0);
+}
+
 function pose(a,t){const w=t*Math.PI*2/duration*speed;const {body,arms,legs,root,head}=a;arms.forEach((p,i)=>p.rotation.x=0);legs.forEach(p=>p.rotation.x=0);body.position.y=0;body.rotation.set(0,0,0);root.position.x=a.baseX*(mirror?-1:1);
 if(current==='idle'){body.position.y=Math.sin(w)*.035;arms[0].rotation.z=.12;arms[1].rotation.z=-.12}
 if(current==='walk'||current==='run'){let k=current==='run'?1.6:1;legs[0].rotation.x=Math.sin(w*2)*.65*k;legs[1].rotation.x=-Math.sin(w*2)*.65*k;arms[0].rotation.x=-Math.sin(w*2)*.65*k;arms[1].rotation.x=Math.sin(w*2)*.65*k;body.position.y=Math.abs(Math.sin(w*2))*.08*k;root.position.z=Math.sin(w*2)*.08}
@@ -56,6 +89,7 @@ if(current==='sit'){body.position.y=-.25;legs.forEach(p=>p.rotation.x=-1.1)}
 if(current==='scared'){arms.forEach(p=>p.rotation.z=p===arms[0]?1.3:-1.3);body.rotation.z=Math.sin(w*2)*.08}
 if(current==='point'){arms[1].rotation.z=-1.5}
 if(current==='point'||current==='wave')head.rotation.y=Math.sin(w)*.15;else head.rotation.y=0;
+poseRig(a,t);
 }
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(w&&h){camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}}new ResizeObserver(resize).observe(canvas.parentElement);
 function animate(){const dt=clock.getDelta();if(playing){elapsed+=dt*speed;if(elapsed>duration){if(loop)elapsed%=duration;else{elapsed=duration;playing=false;document.querySelector('#play').textContent='▶ Play'}}}actors.forEach(a=>pose(a,elapsed));document.querySelector('#clock').textContent=elapsed.toFixed(1)+'s';renderer.render(scene,camera)}const clock=new THREE.Clock();renderer.setAnimationLoop(animate);
@@ -72,7 +106,7 @@ document.querySelector('#camera').onclick=()=>{camera.position.set(0,2.5,7);came
 document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{scene.background=new THREE.Color(b.dataset.bg==='green'?0x00aa33:b.dataset.bg==='dark'?0x08090e:0x151b2b);floor.visible=b.dataset.bg!=='green';grid.visible=b.dataset.bg!=='green'});
 document.querySelectorAll('[data-char]').forEach(el=>el.onclick=()=>{document.querySelectorAll('[data-char]').forEach(a=>a.classList.remove('selected'));el.classList.add('selected');selected=+el.dataset.char});
 document.querySelector('#addchar').onclick=()=>alert('This starter scene includes two character slots. Additional slots can be added in a future update.');
-const loader=new GLTFLoader();async function loadModel(file,index){const url=URL.createObjectURL(file);try{const gltf=await loader.loadAsync(url);const a=actors[index];if(a.model)a.root.remove(a.model);a.model=gltf.scene;a.model.scale.setScalar(1);a.model.position.y=0;a.root.add(a.model);a.body.visible=false;document.querySelector('#modelstatus').textContent=(document.querySelector('#modelstatus').textContent+'\nLoaded '+file.name).trim()}catch(err){alert('Could not load this model. Please use a valid GLB or glTF file.');console.error(err)}finally{URL.revokeObjectURL(url)}}
+const loader=new GLTFLoader();async function loadModel(file,index){const url=URL.createObjectURL(file);try{const gltf=await loader.loadAsync(url);const a=actors[index];if(a.model)a.root.remove(a.model);a.model=gltf.scene;a.model.scale.setScalar(1);a.model.position.y=0;a.root.add(a.model);a.body.visible=false;setupRig(a);document.querySelector('#modelstatus').textContent=(document.querySelector('#modelstatus').textContent+'\nLoaded '+file.name).trim()}catch(err){alert('Could not load this model. Please use a valid GLB or glTF file.');console.error(err)}finally{URL.revokeObjectURL(url)}}
 document.querySelector('#model1').onchange=e=>e.target.files[0]&&loadModel(e.target.files[0],0);document.querySelector('#model2').onchange=e=>e.target.files[0]&&loadModel(e.target.files[0],1);
 document.querySelector('#vr').onclick=()=>{if(!navigator.xr){alert('WebXR is not available in this browser. Open the HTTPS GitHub Pages site in Meta Quest Browser.');return}document.body.appendChild(VRButton.createButton(renderer))};
 document.querySelector('#save').onclick=()=>{const data={animation:current,speed,duration,loop,mirror,greenScreen:green,characters:actors.map(a=>({name:a.model?.name||'Preview character'}))};download(data,'vr-animation-scene.json')};
